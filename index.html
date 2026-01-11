@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Una Carta con Magia para Ti</title>
+    <style>
+        /* Fondo del Universo */
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+            color: white; /* Para asegurar que el texto sea visible si hay errores */
+        }
+
+        /* Estrellas */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Generador de pétalos y fotos */
+        .falling-item {
+            position: absolute;
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear infinite;
+        }
+
+        .falling-item.petal {
+            background-color: #ffc0cb; /* Color rosa pétalo */
+            border-radius: 150% 0 150% 0;
+        }
+
+        .falling-item.photo {
+            border-radius: 50%; /* Fotos redondas */
+            object-fit: cover; /* Ajustar imagen */
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Carta Interactiva */
+        .card-container {
+            perspective: 1000px;
+            z-index: 10;
+        }
+
+        .card {
+            width: 380px;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+            padding: 40px;
+            text-align: center;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border: 3px solid #f8bbd0;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: scale(1.05) rotateY(12deg);
+        }
+
+        .card h1 {
+            color: #d81b60;
+            font-size: 28px;
+            margin-bottom: 25px;
+            font-family: 'Playfair Display', serif; /* Una fuente más elegante */
+        }
+
+        .card p {
+            color: #555;
+            line-height: 1.8;
+            font-size: 19px;
+            margin-bottom: 30px;
+        }
+
+        .card-signature {
+            color: #a0a0a0;
+            font-style: italic;
+            font-size: 16px;
+            position: absolute;
+            bottom: 30px;
+            width: calc(100% - 80px); /* Ajustar al padding */
+            left: 40px;
+        }
+
+        /* Estrellas de fondo animadas */
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle var(--duration) infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Ocultar el iframe de YouTube */
+        #youtube-audio {
+            width: 0;
+            height: 0;
+            position: absolute;
+            top: -9999px;
+            left: -9999px;
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Georgia&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="stars" id="starField"></div>
+    <div id="fallingItemsContainer"></div>
+
+    <div class="card-container">
+        <div class="card" onclick="interactWithCard()">
+            <h1 id="title">Para mi estrella favorita⭐</h1>
+            <p id="message">En cada estrella, en cada pétalo, hay un pensamiento para ti. Haz clic aquí para sentir la magia...</p>
+            <p class="card-signature">Con cariño, Tamy </p>
+        </div>
+    </div>
+
+    <iframe id="youtube-audio"
+            src="https://www.youtube.com/embed/lYlKqmir4BE?autoplay=0&controls=0&loop=1&playlist=lYlKqmir4BE&modestbranding=1&enablejsapi=1"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen>
+    </iframe>
+
+    <script>
+        // Array de URLs de imágenes para las fotos que caen
+        const photoUrls = [
+            'https://i.postimg.cc/DWJNrpm9/Whats-App-Image-2026-01-11-at-4-30-00-PM-(2).jpg', // Ejemplo: Corazón rosa
+            'https://i.postimg.cc/SnJ4PrJY/Whats-App-Image-2026-01-11-at-4-30-00-PM.jpg', // Ejemplo: Estrella azul
+            'https://i.postimg.cc/CRz02Nzz/Whats-App-Image-2026-01-11-at-4-30-00-PM-(3).jpg', // Ejemplo: Cara sonriente
+            'https://i.postimg.cc/HrVmN2VL/Whats-App-Image-2026-01-11-at-4-30-01-PM-(1).jpg', // Ejemplo: Flor amarilla
+        ];
+
+        // Crear estrellas aleatorias
+        const starField = document.getElementById('starField');
+        for (let i = 0; i < 150; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 3 + 'px';
+            star.style.width = size;
+            star.style.height = size;
+            star.style.top = Math.random() * 100 + '%';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+            starField.appendChild(star);
+        }
+
+        // Crear pétalos y fotos que caen
+        const fallingItemsContainer = document.getElementById('fallingItemsContainer');
+        function createFallingItem() {
+            const isPetal = Math.random() > 0.3; // Más pétalos que fotos
+            const item = document.createElement(isPetal ? 'div' : 'img');
+            item.className = 'falling-item ' + (isPetal ? 'petal' : 'photo');
+            
+            if (!isPetal) {
+                item.src = photoUrls[Math.floor(Math.random() * photoUrls.length)];
+                const photoSize = (Math.random() * 30 + 30) + 'px'; // Fotos un poco más grandes
+                item.style.width = photoSize;
+                item.style.height = photoSize;
+            } else {
+                const petalSize = (Math.random() * 10 + 10) + 'px';
+                item.style.width = petalSize;
+                item.style.height = petalSize;
+            }
+
+            item.style.left = Math.random() * 100 + 'vw';
+            item.style.animationDuration = (Math.random() * 4 + 5) + 's'; // Caída más lenta
+            item.style.animationDelay = (Math.random() * 0.5) + 's'; // Pequeño retraso para que no caigan todas a la vez
+            fallingItemsContainer.appendChild(item);
+
+            setTimeout(() => {
+                item.remove();
+            }, 10000); // Ajustar tiempo de eliminación
+        }
+
+        setInterval(createFallingItem, 400); // Generar un nuevo ítem cada 400ms
+
+        // Interactividad de la carta y música
+        const messages = [
+            "Te extraño tanto que ya ni la comida me sabe igual. Necesito que vengas ya para ir por algo rico; comer sola no tiene ninguna gracia si no estás tú para probar todo conmigo. ¡Esas 3 horas de distancia son un insulto a mi hambre!",
+            "Caminar por ahí no es lo mismo si no estás tú al lado. Extraño nuestras vueltas eternas y simplemente perder el tiempo juntas. Mi meta de pasos diarios y mi ánimo necesitan que vuelvas pronto para ir a pasear.",
+            "¿Quién decidió que 3 horas de distancia eran aceptables? Porque yo no fui. Te quiero muchísimo, pero te quiero aquí para salir a dar vueltas y dejar de estar aburrida en casa. ¡Vuelve ya!.",
+            "Me enseñaste que la amistad real existe, pero se te olvidó enseñarme cómo sobrevivir sin tenerte cerca para salir a cualquier lado. Te extraño demasiado y ya hace falta una salida de las nuestras.",
+            "Mi nivel de 'te extraño' ya es crítico. Te quiero demasiado y me hace mucha falta nuestra rutina de ir a comer y pasear por horas. Esas 3 horas me están robando tiempo con mi persona favorita; urge vernos para recuperar el tiempo perdido."
+        ];
+        let currentIdx = 0;
+        let player; // Variable para el reproductor de YouTube
+
+        // Función que se ejecuta cuando el iframe de YouTube está listo
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('youtube-audio', {
+                events: {
+                    'onReady': onPlayerReady
+                }
+            });
+        }
+
+        function onPlayerReady(event) {
+            // El reproductor está listo, pero no iniciamos la reproducción automáticamente.
+            // Esperamos la interacción del usuario.
+        }
+
+        // Cargar el script de la API de YouTube IFrame Player de forma asíncrona
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        function interactWithCard() {
+            // Cambiar mensaje
+            currentIdx = (currentIdx + 1) % messages.length;
+            document.getElementById('message').innerText = messages[currentIdx];
+            document.getElementById('title').innerText = "Un pensamiento estelar...";
+            
+            // Efecto de salto al hacer clic
+            const card = document.querySelector('.card');
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                card.style.transform = 'scale(1.05) rotateY(12deg)';
+            }, 100);
+
+            // Reproducir música si el reproductor está listo y no está sonando
+            if (player && player.getPlayerState() !== 1) { // 1 = playing
+                player.playVideo();
+            }
+        }
+    </script>
+</body>
+</html>
